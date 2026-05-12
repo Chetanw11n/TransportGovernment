@@ -9,54 +9,96 @@ export const ROLES = {
 
 export const roleConfig = {
   [ROLES.CITIZEN_PASSENGER]: {
-    name: 'CITIZEN_PASSENGER',
-    canAccess: ['CitizenDashboard', 'Profile', 'Permits', 'ViewComplaints'],
-    canPerform: ['viewOwnData', 'submitComplaint', 'viewPermits'],
+    name: 'Citizen Passenger',
+    canAccess: ['CitizenDashboard', 'Profile', 'Permits', 'ViewComplaints', 'TicketBooking'],
+    canPerform: ['viewOwnData', 'submitComplaint', 'viewPermits', 'bookTicket', 'viewTickets', 'checkTicket'],
   },
   [ROLES.TRANSPORT_OFFICER]: {
     name: 'Transport Officer',
-    canAccess: ['Dashboard', 'Permits', 'Vehicles', 'Routes', 'ViewComplaints', 'ProgramsResources'],
-    canPerform: ['issuePermit', 'manageVehicles', 'manageRoutes', 'viewComplaints', 'allocateResources', 'viewAnalytics'],
+    canAccess: ['Dashboard', 'ProgramsResources', 'Routes', 'Vehicles', 'ViewComplaints', 'Documents', 'Users', 'Tickets'],
+    canPerform: ['manageRoutes', 'manageSchedules', 'viewComplaints', 'verifyDocuments', 'viewUsers', 'checkTickets', 'viewTickets', 'createRoute', 'updateRoute', 'createSchedule', 'updateSchedule'],
   },
   [ROLES.PROGRAM_MANAGER]: {
     name: 'Program Manager',
-    canAccess: ['Dashboard', 'ProgramsResources', 'Reports', 'Compliance', 'ViewTransport'],
-    canPerform: ['managePrograms', 'manageResources', 'generateReports', 'allocateResources', 'viewAnalytics', 'approveResources'],
+    canAccess: ['Dashboard', 'ProgramsResources', 'Reports', 'Compliance', 'Audits', 'Routes', 'Resources', 'Notifications'],
+    canPerform: ['managePrograms', 'submitPrograms', 'approvePrograms', 'manageResources', 'allocateResources', 'generateReports', 'viewComplaints', 'createRoute', 'updateRoute', 'createSchedule', 'updateSchedule', 'createNotification', 'viewTicketCount'],
   },
   [ROLES.ADMINISTRATOR]: {
     name: 'Administrator',
-    canAccess: ['Dashboard', 'UserManagement', 'ProgramsResources', 'Reports', 'Settings', 'Compliance', 'Transport', 'Audits'],
-    canPerform: ['viewAllData', 'manageUsers', 'generateReports', 'manageRoles', 'manageVehicles', 'allocateResources', 'analyzeResources', 'managePrograms', 'createAudit', 'viewAuditData', 'editAudit'],
+    canAccess: ['Dashboard', 'UserManagement', 'ProgramsResources', 'Reports', 'Settings', 'Compliance', 'Audits', 'Routes', 'Vehicles', 'Documents', 'Users', 'Tickets', 'AuditLogs'],
+    canPerform: [
+      'viewAllData', 'manageUsers', 'generateReports', 'manageRoles', 'manageVehicles', 'allocateResources',
+      'viewComplaints', 'approvePrograms', 'deleteAudit', 'viewAuditLogs', 'changeUserRole',
+      'verifyDocuments', 'viewTicketCount', 'viewTickets', 'manageRoutes', 'manageSchedules', 
+      'deleteRoute', 'deleteSchedule', 'createNotification'
+    ],
   },
   [ROLES.COMPLIANCE_OFFICER]: {
     name: 'Compliance Officer',
-    canAccess: ['Dashboard', 'Complaints', 'Inspections', 'Reports', 'ViewTransport', 'Audits'],
-    canPerform: ['viewComplaints', 'createInspection', 'generateReports', 'viewTransportData', 'viewAnalytics', 'createAudit', 'viewAuditData'],
+    canAccess: ['Dashboard', 'Compliance', 'Audits', 'Reports', 'ViewComplaints', 'Documents', 'Resources', 'Notifications'],
+    canPerform: [
+      'viewComplaints', 'createInspection', 'generateReports', 'viewAnalytics', 'auditPrograms',
+      'viewAuditResults', 'saveCompliance', 'updateCompliance', 'deleteCompliance', 'viewComplaints',
+      'verifyDocuments', 'allocateResources', 'createNotification', 'viewTicketCount'
+    ],
   },
   [ROLES.GOVERNMENT_AUDITOR]: {
     name: 'Government Auditor',
-    canAccess: ['Dashboard', 'Reports', 'Audits', 'Compliance', 'ViewTransport'],
-    canPerform: ['generateReports', 'viewAnalytics', 'createAudit', 'viewAuditData', 'viewComplianceData'],
+    canAccess: ['Dashboard', 'Reports', 'Audits', 'Compliance', 'ViewComplaints', 'AuditLogs'],
+    canPerform: [
+      'generateReports', 'viewAnalytics', 'auditPrograms', 'viewComplaints', 'createAudit',
+      'updateAudit', 'deleteAudit', 'closeAudit', 'viewAuditSummary', 'viewAuditLogs',
+      'viewCompliance', 'viewTicketCount'
+    ],
   },
 };
 
 export const componentPermissions = {
+  // Dashboard
   Dashboard: [ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER, ROLES.TRANSPORT_OFFICER, ROLES.PROGRAM_MANAGER, ROLES.GOVERNMENT_AUDITOR],
   CitizenDashboard: [ROLES.CITIZEN_PASSENGER],
+
+  // User Management
   UserManagement: [ROLES.ADMINISTRATOR],
+  Users: [ROLES.ADMINISTRATOR, ROLES.TRANSPORT_OFFICER, ROLES.COMPLIANCE_OFFICER],
+  PendingUsers: [ROLES.ADMINISTRATOR],
+
+  // Programs & Resources
   ProgramsResources: [ROLES.ADMINISTRATOR, ROLES.PROGRAM_MANAGER, ROLES.TRANSPORT_OFFICER],
+  Programs: [ROLES.CITIZEN_PASSENGER, ROLES.TRANSPORT_OFFICER, ROLES.PROGRAM_MANAGER, ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER],
+  Resources: [ROLES.PROGRAM_MANAGER, ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER],
+  ResourceManagement: [ROLES.ADMINISTRATOR, ROLES.TRANSPORT_OFFICER, ROLES.PROGRAM_MANAGER],
+
+  // Reports
   Reports: [ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER, ROLES.PROGRAM_MANAGER, ROLES.GOVERNMENT_AUDITOR],
+
+  // Settings
   Settings: [ROLES.ADMINISTRATOR],
-  Compliance: [ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER, ROLES.GOVERNMENT_AUDITOR],
-  Transport: [ROLES.ADMINISTRATOR, ROLES.TRANSPORT_OFFICER],
-  Audits: [ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER, ROLES.GOVERNMENT_AUDITOR],
+
+  // Compliance & Audits
+  Compliance: [ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER, ROLES.PROGRAM_MANAGER, ROLES.GOVERNMENT_AUDITOR],
+  Audits: [ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER, ROLES.GOVERNMENT_AUDITOR, ROLES.PROGRAM_MANAGER],
+  AuditLogs: [ROLES.ADMINISTRATOR, ROLES.GOVERNMENT_AUDITOR],
+
+
+  // Citizen Features
   Profile: [ROLES.CITIZEN_PASSENGER, ROLES.ADMINISTRATOR],
   Permits: [ROLES.CITIZEN_PASSENGER, ROLES.TRANSPORT_OFFICER],
   ViewComplaints: [ROLES.CITIZEN_PASSENGER, ROLES.COMPLIANCE_OFFICER, ROLES.TRANSPORT_OFFICER],
-  Complaints: [ROLES.COMPLIANCE_OFFICER, ROLES.ADMINISTRATOR],
-  Inspections: [ROLES.COMPLIANCE_OFFICER, ROLES.ADMINISTRATOR],
+  TicketBooking: [ROLES.CITIZEN_PASSENGER],
+  Tickets: [ROLES.CITIZEN_PASSENGER, ROLES.TRANSPORT_OFFICER, ROLES.COMPLIANCE_OFFICER],
+
+  // Routes & Schedules
+  Routes: [ROLES.TRANSPORT_OFFICER, ROLES.ADMINISTRATOR, ROLES.PROGRAM_MANAGER],
   Vehicles: [ROLES.TRANSPORT_OFFICER, ROLES.ADMINISTRATOR],
-  Routes: [ROLES.TRANSPORT_OFFICER, ROLES.ADMINISTRATOR],
+
+  // Documents
+  Documents: [ROLES.CITIZEN_PASSENGER, ROLES.TRANSPORT_OFFICER, ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER],
+
+  // Notifications
+  Notifications: [ROLES.ADMINISTRATOR, ROLES.COMPLIANCE_OFFICER, ROLES.PROGRAM_MANAGER, ROLES.TRANSPORT_OFFICER, ROLES.CITIZEN_PASSENGER, ROLES.GOVERNMENT_AUDITOR],
+
+  // View Transport
   ViewTransport: [ROLES.COMPLIANCE_OFFICER, ROLES.GOVERNMENT_AUDITOR],
-  ResourceManagement: [ROLES.ADMINISTRATOR, ROLES.TRANSPORT_OFFICER, ROLES.PROGRAM_MANAGER],
+  Inspections: [ROLES.COMPLIANCE_OFFICER, ROLES.ADMINISTRATOR],
 };

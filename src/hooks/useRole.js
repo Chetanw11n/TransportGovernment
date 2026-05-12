@@ -3,9 +3,26 @@ import { roleConfig, componentPermissions } from '../config/roleConfig';
 
 export const useRole = () => {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
-  const role = user?.role || localStorage.getItem('user')?.role || null;
   
+  // Get role from Redux first, then localStorage
+  let role = user?.role;
+  
+  if (!role) {
+    try {
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        role = parsedUser?.role;
+      }
+    } catch (error) {
+      console.error('Error parsing stored user:', error);
+    }
+  }
 
+  // Fallback to localStorage userRole
+  if (!role) {
+    role = localStorage.getItem('userRole');
+  }
 
   const hasRole = (requiredRole) => {
     if (!isAuthenticated) return false;

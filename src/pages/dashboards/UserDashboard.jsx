@@ -1,4 +1,3 @@
- 
 // import React, { useState } from "react"
 // import { useRole } from "../../hooks/useRole"
 // import UserManagement from "../features/user/UserManagement"
@@ -140,7 +139,9 @@
  
 
  import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { useRole } from "../../hooks/useRole";
+import { useAuth } from "../../hooks/useAuth";
 import SidebarLayout from "../../components/SidebarLayout";
 import "./Dashboard.css";
  
@@ -153,19 +154,17 @@ import {
   FaBus,
 } from "react-icons/fa";
 import { BiSolidBell } from "react-icons/bi";
-import { Col, Row } from "react-bootstrap";
+import { Col, Row, Alert } from "react-bootstrap";
  
 import UserManagement from "../features/user/UserManagement";
 import ProgramsResources from "../features/programs_resources/ProgramsResources";
 import Reports from "../features/reports/Reports";
 import Notifications from "../features/notification/Notifications";
 import ComplianceList from "../features/Compliance_audits/ComplianceList";
-import AuditsList from "../features/Compliance_audits/AuditsList";
+import AuditsList from "../features/compliance_audits/AuditsList";
 import RouteScheduleDashboard from "../features/routes_schedule/RouteScheduleDashboard";
  
-import { ROLES } from "../../config/roleConfig";
- 
-/* -------------------------------- ICON MAP -------------------------------- */
+import { ROLES, componentPermissions } from "../../config/roleConfig";
  
 const iconMap = {
   users: <FaUserCog />,
@@ -178,16 +177,44 @@ const iconMap = {
   settings: <FaCog />,
 };
  
-/* ----------------------------- MAIN COMPONENT ------------------------------ */
- 
 const UserDashboard = () => {
   const { user, role, canAccess } = useRole();
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [activeKey, setActiveKey] = useState("programs-resources");
- 
-  /* ----------------------- Notification popup logic ----------------------- */
   const [showPopup, setShowPopup] = useState(false);
+  const [hasUnread, setHasUnread] = useState(false);
   const panelRef = useRef(null);
  
+  // Check authorization on mount
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate("/login");
+      return;
+    }
+ 
+    // Check if user is citizen - redirect to citizen dashboard
+    if (role === ROLES.CITIZEN_PASSENGER) {
+      navigate("/citizen-dashboard");
+      return;
+    }
+ 
+    // Check if role can access dashboard
+    const allowedRoles = [
+      ROLES.ADMINISTRATOR,
+      ROLES.PROGRAM_MANAGER,
+      ROLES.TRANSPORT_OFFICER,
+      ROLES.COMPLIANCE_OFFICER,
+      ROLES.GOVERNMENT_AUDITOR,
+    ];
+ 
+    if (!allowedRoles.includes(role)) {
+      navigate("/access-denied");
+      return;
+    }
+  }, [isAuthenticated, role, navigate]);
+ 
+  // Close popup on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (panelRef.current && !panelRef.current.contains(event.target)) {
@@ -204,8 +231,7 @@ const UserDashboard = () => {
     };
   }, [showPopup]);
  
-  /* -------------------------- ROLE BASED MENU ----------------------------- */
- 
+  // Build role-based menu
   const baseMenuItems = [
     { key: "programs-resources", label: "Programs & Resources" },
     { key: "routes", label: "Routes & Schedules" },
@@ -221,95 +247,100 @@ const UserDashboard = () => {
     { key: "compliance", label: "Compliance" },
     { key: "audits", label: "Audits" },
   ];
-  const notificationManagementItem = {
-  key: "notifications",
-  label: "Notifications",
-};
  
-  let menuItems = [...baseMenuItems];
+  const notificationItem = {
+    key: "notifications",
+    label: "Notifications",
+  };
  
-// ✅ Admin
-if (role === ROLES.ADMINISTRATOR) {
-  menuItems = [
-    { key: "users", label: "User Management" },
-    notificationManagementItem,
-    ...baseMenuItems,
-    ...complianceMenuItems,
-    { key: "settings", label: "Settings" },
-  ];
-}
+  let menuItems = [];
  
-// ✅ Program Manager
-else if (role === ROLES.PROGRAM_MANAGER) {
-  menuItems = [
-    notificationManagementItem,
-    ...baseMenuItems,
-    ...complianceMenuItems,
-  ];
-}
- 
-// ✅ Compliance Officer
-else if (role === ROLES.COMPLIANCE_OFFICER) {
-  menuItems = [
-    notificationManagementItem,
-    ...complianceMenuItems,
-    { key: "reports", label: "Reports" },
-  ];
-}
- 
-// ✅ Transport Officer
-else if (role === ROLES.TRANSPORT_OFFICER) {
-  menuItems = [
-    notificationManagementItem,
-    ...baseMenuItems,
-  ];
-}
- 
-// ✅ Citizen & Government Auditor
-else if (
-  role === ROLES.CITIZEN_PASSENGER ||
-  role === ROLES.GOVERNMENT_AUDITOR
-) {
-  menuItems = [...baseMenuItems]; // ❌ no notification menu
-}
-  /* --------------------------- RENDER CONTENT ----------------------------- */
+  if (role === ROLES.ADMINISTRATOR) {
+    menuItems = [
+      { key: "users", label: "User Management" },
+      notificationItem,
+      ...baseMenuItems,
+      ...complianceMenuItems,
+      { key: "settings", label: "Settings" },
+    ];
+  } else if (role === ROLES.PROGRAM_MANAGER) {
+    menuItems = [
+      notificationItem,
+      { key: "programs-resources", label: "Programs & Resources" },
+      { key: "reports", label: "Reports" },
+      ...complianceMenuItems,
+    ];
+  } else if (role === ROLES.COMPLIANCE_OFFICER) {
+    menuItems = [
+      notificationItem,
+      ...complianceMenuItems,
+      { key: "reports", label: "Reports" },
+    ];
+  } else if (role === ROLES.TRANSPORT_OFFICER) {
+    menuItems = [
+      notificationItem,
+      ...baseMenuItems,
+    ];
+  } else if (role === ROLES.GOVERNMENT_AUDITOR) {
+    menuItems = [
+      notificationItem,
+      ...complianceMenuItems,
+      { key: "reports", label: "Reports" },
+    ];
+  }
  
   const renderContent = () => {
+    // Map activeKey to component name for permission checking
+    const componentNameMap = {
+      'users': 'UserManagement',
+      'programs-resources': 'ProgramsResources',
+      'routes': 'Routes',
+      'compliance': 'Compliance',
+      'audits': 'Audits',  // ✅ This must match componentPermissions key exactly
+      'reports': 'Reports',
+      'notifications': 'Notifications',
+      'settings': 'Settings'
+    };
+
+    const componentName = componentNameMap[activeKey];
+    
+    // Check if user has permission for this component
+    const allowedRoles = componentPermissions[componentName];
+    const hasPermission = allowedRoles ? allowedRoles.includes(role) : false;
+
+    if (!hasPermission) {
+      return (
+        <Alert variant="danger">
+          <strong>Access Denied:</strong> You do not have permission to access this section.
+        </Alert>
+      );
+    }
+
     switch (activeKey) {
       case "users":
-        return canAccess("UserManagement") ? (
-          <UserManagement />
-        ) : (
-          <div className="alert alert-danger">Access Denied</div>
-        );
- 
+        return <UserManagement />;
       case "programs-resources":
         return <ProgramsResources />;
- 
       case "routes":
         return <RouteScheduleDashboard />;
- 
       case "compliance":
         return <ComplianceList />;
- 
       case "audits":
         return <AuditsList />;
- 
       case "reports":
         return <Reports />;
- 
       case "notifications":
         return <Notifications />;
- 
       case "settings":
-        return <h4>Settings</h4>;
- 
+        return <h4>System Settings</h4>;
       default:
         return null;
     }
   };
  
-  /* ------------------------------- UI ------------------------------------ */
+  if (!isAuthenticated || !role) {
+    return <div className="alert alert-info">Loading...</div>;
+  }
  
   return (
     <SidebarLayout
@@ -320,24 +351,36 @@ else if (
     >
       <Row className="mb-4 align-items-center justify-content-between">
         <Col>
-          <h1>Welcome, {user?.name}!</h1>
+          <h1>Welcome, {user?.name || user?.email}!</h1>
           <p>{role}</p>
         </Col>
  
-        {/* ✅ Notification Bell */}
-        <Col xs="auto">
+        <Col xs="auto" style={{ position: "relative" }}>
           <BiSolidBell
             size={24}
             style={{ cursor: "pointer" }}
             onClick={() => setShowPopup((prev) => !prev)}
           />
+ 
+          {hasUnread && (
+            <span
+              style={{
+                position: "absolute",
+                top: "2px",
+                right: "2px",
+                width: "8px",
+                height: "8px",
+                backgroundColor: "red",
+                borderRadius: "50%"
+              }}
+            />
+          )}
         </Col>
       </Row>
  
-      {/* ✅ Notification Popup */}
       {showPopup && (
         <div ref={panelRef}>
-          <Notifications isPopup={true} />
+          <Notifications isPopup={true} onHasUnreadChange={setHasUnread} />
         </div>
       )}
  
@@ -349,5 +392,4 @@ else if (
 };
  
 export default UserDashboard;
- 
- 
+

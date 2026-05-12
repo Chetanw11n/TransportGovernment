@@ -1,18 +1,18 @@
-import React, { useState }  from 'react';
+import React, { useState } from 'react';
 import { getFullAnalytics } from '../../../axios/report_analytics_api';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip,
   PieChart, Pie, Cell, Legend
 } from 'recharts';
-// import './FullAnalytics.css';
-
+import './FullAnalytics.css';
+ 
 const COLORS = ['#4CAF50', '#2196F3', '#FFC107'];
-
+ 
 const FullAnalytics = () => {
-
+ 
   const [programId, setProgramId] = useState('');
   const [data, setData] = useState(null);
-
+ 
   const fetchData = async () => {
     try {
       const res = await getFullAnalytics(programId);
@@ -21,26 +21,26 @@ const FullAnalytics = () => {
       console.error(err);
     }
   };
-
+ 
   const coreData = data ? [
     { name: 'Routes', value: data.activeRoutes },
     { name: 'Tickets', value: data.totalTickets },
     { name: 'Alerts', value: data.complianceAlerts }
   ] : [];
-
+ 
   const efficiencyData = data ? [
     { name: 'Ticket/Route', value: data.ticketPerRoute },
     { name: 'Resource %', value: data.resourceEfficiency },
     { name: 'Budget %', value: data.budgetEfficiency }
   ] : [];
-
+ 
   return (
-    <div className="analytics-container">
-
+    <div className="analytics-page">
+ 
       {/* HEADER */}
       <div className="analytics-header">
-        <h2>📊 Full Analytics Dashboard</h2>
-
+        <h2>📊 Program Analytics Dashboard</h2>
+ 
         <div className="input-group">
           <input
             type="number"
@@ -51,7 +51,7 @@ const FullAnalytics = () => {
           <button onClick={fetchData}>Fetch</button>
         </div>
       </div>
-
+ 
       {data && (
         <>
           {/* ✅ CARDS */}
@@ -60,18 +60,18 @@ const FullAnalytics = () => {
               <h4>Active Routes</h4>
               <p>{data.activeRoutes}</p>
             </div>
-
+ 
             <div className="card green">
               <h4>Total Tickets</h4>
               <p>{data.totalTickets}</p>
             </div>
-
+ 
             <div className="card orange">
               <h4>Compliance Alerts</h4>
               <p>{data.complianceAlerts}</p>
             </div>
           </div>
-
+ 
           {/* ✅ TABLE */}
           <div className="section">
             <h3>📋 Program Utilization</h3>
@@ -85,10 +85,10 @@ const FullAnalytics = () => {
               </tbody>
             </table>
           </div>
-
+ 
           {/* ✅ CHART GRID */}
           <div className="chart-grid">
-
+ 
             <div className="chart-box">
               <h3>📊 Efficiency</h3>
               <BarChart width={500} height={300} data={efficiencyData}>
@@ -98,7 +98,7 @@ const FullAnalytics = () => {
                 <Bar dataKey="value" fill="#2196F3" />
               </BarChart>
             </div>
-
+ 
             <div className="chart-box">
               <h3>🥧 Distribution</h3>
               <PieChart width={400} height={300}>
@@ -111,12 +111,14 @@ const FullAnalytics = () => {
                 <Tooltip />
               </PieChart>
             </div>
-
+ 
           </div>
         </>
       )}
     </div>
   );
 };
-
+ 
 export default FullAnalytics;
+ 
+ 
